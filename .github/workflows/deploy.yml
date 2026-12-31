@@ -32,7 +32,7 @@ jobs:
         cp -r css deploy-temp/
         cp -r js deploy-temp/
         cp -r assets deploy-temp/
-        cp -r src deploy-temp/
+        cp robots.txt sitemap.xml deploy-temp/
 
     - name: Sync website files to S3 with cache control
       run: |
@@ -41,7 +41,8 @@ jobs:
           --exclude "*" \
           --include "*.html" \
           --cache-control "no-cache, no-store, must-revalidate" \
-          --metadata-directive REPLACE
+          --metadata-directive REPLACE \
+          --delete
         
         # Upload CSS/JS with short cache
         aws s3 sync deploy-temp/ s3://ibrahimkilicaslan.click \
@@ -49,7 +50,8 @@ jobs:
           --include "*.css" \
           --include "*.js" \
           --cache-control "max-age=300" \
-          --metadata-directive REPLACE
+          --metadata-directive REPLACE \
+          --delete
         
         # Upload other assets with longer cache
         aws s3 sync deploy-temp/ s3://ibrahimkilicaslan.click \
@@ -67,7 +69,7 @@ jobs:
         # Create invalidation for all critical paths
         INVALIDATION_ID=$(aws cloudfront create-invalidation \
           --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
-          --paths '/*' '/index.html' '/' '/css/*' '/js/*' '/assets/*' '/src/*' \
+          --paths '/*' '/index.html' '/' '/css/*' '/js/*' '/assets/*' \
           --query 'Invalidation.Id' \
           --output text)
         

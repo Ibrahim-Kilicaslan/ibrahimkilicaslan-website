@@ -23,13 +23,6 @@ cv-website/
 ├── assets/                # Images, icons, fonts
 ├── css/                   # Stylesheets
 ├── js/                    # JavaScript files
-├── src/                   # HTML sections (for modular editing)
-│   ├── home.html
-│   ├── berufserfahrungen.html
-│   ├── kompetenzen.html
-│   ├── projekte.html
-│   ├── bildungs.html
-│   └── kontakt.html
 ├── index.html             # Main entry point
 ├── error.html             # Custom error page (for 404/403)
 ├── terraform-static-website/ # All Terraform IaC code
@@ -61,7 +54,6 @@ cv-website/
    - Styles: `css/styles.css`
    - JS: `js/scripts.js`
    - Images: `assets/images/`
-   - Modular HTML: `src/`
 3. **Preview locally:**
    - Use VS Code Live Server or `python3 -m http.server` to preview.
 
@@ -198,7 +190,7 @@ If you want to upload your files to S3 manually (without GitHub Actions), you ca
 - **Change your domain:** Edit `variables.tf` and update Route53/CloudFront settings
 - **Add subdomains:** Update `cloudfront.tf` and `route53.tf`
 - **Change region:** Edit `variables.tf`
-- **Add new sections:** Create new HTML files in `src/` and link them in `index.html`
+- **Add new sections:** Add a new `<section>` to `index.html` and its texts to `js/scripts.js`
 - **Change design:** Edit `css/styles.css` and assets
 
 ---

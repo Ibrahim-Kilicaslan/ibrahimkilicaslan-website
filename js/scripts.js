@@ -14,6 +14,7 @@ const translations = {
       title: "IBRAHIM KILICASLAN",
       subtitle: "Cloud & DevOps Engineer",
       description: "As an electrical engineer with diverse professional experience, I bring a structured mindset and analytical skills. Through comprehensive training in DevOps and Cloud Computing in Germany, I have acquired solid knowledge in technologies like AWS, Docker, Kubernetes, Terraform, and Jenkins. My technical background combined with current cloud expertise enables me to efficiently shape modern IT infrastructures and support agile teams.",
+      contactButton: "Get in Touch",
       projectsButton: "My Projects"
     },
     sections: {
@@ -199,7 +200,18 @@ const translations = {
       lastName: "Last Name",
       subject: "Subject",
       message: "Your Message",
-      send: "Send Message"
+      send: "Send Message",
+      sending: "Sending…",
+      sent: "Thanks! Your message was sent.",
+      sendFailed: "Could not send your message. Please try again later or email me directly.",
+      missingFields: "Please fill in all required fields.",
+      invalidEmail: "Please enter a valid email address."
+    },
+    a11y: {
+      theme: "Toggle dark mode",
+      language: "Auf Deutsch wechseln",
+      menu: "Menu",
+      scrollTop: "Back to top"
     },
     footer: {
       rights: "All rights reserved"
@@ -219,6 +231,7 @@ const translations = {
       title: "IBRAHIM KILICASLAN",
       subtitle: "Cloud & DevOps Engineer", 
       description: "Als Elektroingenieur mit vielseitiger Berufserfahrung bringe ich eine strukturierte Denkweise und analytische Fähigkeiten mit. Durch fundierte Kenntnisse in AWS, Docker, Kubernetes, Terraform und Jenkins unterstütze ich moderne IT-Infrastrukturen effizient.",
+      contactButton: "Kontakt aufnehmen",
       projectsButton: "Meine Projekte"
     },
     sections: {
@@ -404,7 +417,18 @@ const translations = {
       lastName: "Nachname",
       subject: "Betreff",
       message: "Ihre Nachricht",
-      send: "Nachricht senden"
+      send: "Nachricht senden",
+      sending: "Wird gesendet…",
+      sent: "Vielen Dank! Ihre Nachricht wurde gesendet.",
+      sendFailed: "Ihre Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es später erneut oder schreiben Sie mir direkt per E-Mail.",
+      missingFields: "Bitte füllen Sie alle erforderlichen Felder aus.",
+      invalidEmail: "Bitte geben Sie eine gültige E-Mail-Adresse ein."
+    },
+    a11y: {
+      theme: "Dunkelmodus umschalten",
+      language: "Switch to English",
+      menu: "Menü",
+      scrollTop: "Nach oben"
     },
     footer: {
       rights: "Alle Rechte vorbehalten"
@@ -424,11 +448,9 @@ document.addEventListener('DOMContentLoaded', function() {
   // Navbar scroll effect
   window.addEventListener('scroll', function() {
       if (window.scrollY > 100) {
-          navbar.style.background = 'rgba(255, 255, 255, 0.98)';
-          navbar.style.boxShadow = 'var(--shadow-lg)';
+          navbar.classList.add('scrolled');
       } else {
-          navbar.style.background = 'rgba(255, 255, 255, 0.95)';
-          navbar.style.boxShadow = 'none';
+          navbar.classList.remove('scrolled');
       }
 
       // Show/hide scroll to top button
@@ -454,7 +476,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
           // Close mobile menu if open
           document.querySelector('.nav-menu').classList.remove('active');
-          document.querySelector('.mobile-menu-toggle').classList.remove('active');
+          const mobileToggle = document.querySelector('.mobile-menu-toggle');
+          mobileToggle.classList.remove('active');
+          mobileToggle.setAttribute('aria-expanded', 'false');
       });
   });
 
@@ -484,81 +508,56 @@ document.addEventListener('DOMContentLoaded', function() {
         contactForm.addEventListener('submit', function(e) {
             e.preventDefault();
           
+          const t = translations[currentLanguage].contact;
+          const status = document.getElementById('contact-status');
+          const showStatus = (text, type) => {
+              status.textContent = text;
+              status.className = `form-status ${type}`;
+          };
+
           // Form validation
-          const formFields = this.querySelectorAll('input, textarea');
-          let isValid = true;
-          
-          formFields.forEach(field => {
-              if (field.hasAttribute('required') && !field.value.trim()) {
-                  field.style.borderColor = '#dc3545';
-                  isValid = false;
-              } else {
-                  field.style.borderColor = 'var(--border-color)';
-              }
+          let firstInvalid = null;
+          this.querySelectorAll('input, textarea').forEach(field => {
+              const isValid = field.checkValidity() && !(field.required && !field.value.trim());
+              field.classList.toggle('invalid', !isValid);
+              field.setAttribute('aria-invalid', String(!isValid));
+              if (!isValid && !firstInvalid) firstInvalid = field;
           });
-          
-          if (isValid) {
-              const firstName = (document.getElementById('contact-first-name')?.value || '').trim();
-              const lastName = (document.getElementById('contact-last-name')?.value || '').trim();
-              const email = (document.getElementById('contact-email')?.value || '').trim();
-              const subject = (document.getElementById('contact-subject')?.value || '').trim();
-              const message = (document.getElementById('contact-message')?.value || '').trim();
 
-              const apiUrl = (contactForm.getAttribute('data-api-url') || '').trim();
-
-              // Success animation
-              const submitBtn = this.querySelector('button[type="submit"]');
-              const originalText = submitBtn.innerHTML;
-              submitBtn.innerHTML = '<i class="fas fa-check"></i> Gesendet!';
-              submitBtn.style.background = '#28a745';
-              
-              setTimeout(() => {
-                  submitBtn.innerHTML = originalText;
-                  submitBtn.style.background = '';
-                  this.reset();
-              }, 3000);
-
-              if (apiUrl) {
-                fetch(`${apiUrl.replace(/\/$/, '')}/contact`, {
-                  method: 'POST',
-                  headers: { 'content-type': 'application/json' },
-                  body: JSON.stringify({ firstName, lastName, email, subject, message })
-                })
-                  .then(async (res) => {
-                    if (!res.ok) {
-                      const text = await res.text();
-                      throw new Error(text || `HTTP ${res.status}`);
-                    }
-                    return res.json().catch(() => ({}));
-                  })
-                  .then(() => {
-                    alert(currentLanguage === 'en'
-                      ? 'Thanks! Your message was sent.'
-                      : 'Vielen Dank! Ihre Nachricht wurde gesendet.');
-                  })
-                  .catch(() => {
-                    alert(currentLanguage === 'en'
-                      ? 'Could not send. Please try again later.'
-                      : 'Konnte nicht senden. Bitte später erneut versuchen.');
-                  });
-              } else {
-                const fullName = [firstName, lastName].filter(Boolean).join(' ');
-                const composedSubject = subject || (currentLanguage === 'en' ? 'Website contact' : 'Kontakt über Website');
-                const composedBodyLines = [
-                  fullName ? `Name: ${fullName}` : null,
-                  email ? `E-Mail: ${email}` : null,
-                  '',
-                  message
-                ].filter(line => line !== null);
-                const mailto = `mailto:aikilicaslan@gmail.com?subject=${encodeURIComponent(composedSubject)}&body=${encodeURIComponent(composedBodyLines.join('\n'))}`;
-                window.location.href = mailto;
-                alert(currentLanguage === 'en'
-                  ? 'Your email app will open now.'
-                  : 'Ihre E-Mail-App wird jetzt geöffnet.');
-              }
-          } else {
-              alert('Bitte füllen Sie alle erforderlichen Felder aus.');
+          if (firstInvalid) {
+              const emailIsWrong = firstInvalid.type === 'email' && firstInvalid.value.trim();
+              showStatus(emailIsWrong ? t.invalidEmail : t.missingFields, 'error');
+              firstInvalid.focus();
+              return;
           }
+
+          const value = id => document.getElementById(id).value.trim();
+          const payload = {
+              firstName: value('contact-first-name'),
+              lastName: value('contact-last-name'),
+              email: value('contact-email'),
+              subject: value('contact-subject'),
+              message: value('contact-message')
+          };
+          const apiUrl = this.dataset.apiUrl.replace(/\/$/, '');
+          const submitBtn = this.querySelector('button[type="submit"]');
+
+          submitBtn.disabled = true;
+          showStatus(t.sending, 'pending');
+
+          fetch(`${apiUrl}/contact`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(payload)
+          })
+              .then(res => {
+                  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                  // Only clear the form once the server has accepted the message
+                  this.reset();
+                  showStatus(translations[currentLanguage].contact.sent, 'success');
+              })
+              .catch(() => showStatus(translations[currentLanguage].contact.sendFailed, 'error'))
+              .finally(() => { submitBtn.disabled = false; });
       });
   }
 
@@ -598,6 +597,8 @@ function updateLanguageButton() {
 
 function updatePageContent() {
   const t = translations[currentLanguage];
+  document.documentElement.lang = currentLanguage;
+  updateAccessibleNames(t.a11y);
   
   // Update navigation
   updateNavigation(t.nav);
@@ -630,6 +631,14 @@ function updatePageContent() {
   updateFooter(t.footer);
 }
 
+// Accessible names for the icon-only buttons
+function updateAccessibleNames(a11y) {
+  document.querySelector('.theme-toggle').setAttribute('aria-label', a11y.theme);
+  document.querySelector('.lang-toggle').setAttribute('aria-label', a11y.language);
+  document.querySelector('.mobile-menu-toggle').setAttribute('aria-label', a11y.menu);
+  document.querySelector('.scroll-to-top').setAttribute('aria-label', a11y.scrollTop);
+}
+
 function updateNavigation(nav) {
   const navLinks = document.querySelectorAll('.nav-link');
   const navTexts = [nav.home, nav.experience, nav.skills, nav.projects, nav.education, nav.blog, nav.contact];
@@ -645,11 +654,13 @@ function updateHeroSection(hero) {
   const title = document.querySelector('.hero h1');
   const subtitle = document.querySelector('.hero .subtitle');
   const description = document.querySelector('.hero p');
-  const projectsButton = document.querySelector('.hero .btn');
+  const contactButton = document.querySelector('.hero .btn-primary .btn-text');
+  const projectsButton = document.querySelector('.hero .btn-outline .btn-text');
   
   if (title) title.textContent = hero.title;
   if (subtitle) subtitle.textContent = hero.subtitle;
   if (description) description.textContent = hero.description;
+  if (contactButton) contactButton.textContent = hero.contactButton;
   if (projectsButton) projectsButton.textContent = hero.projectsButton;
 }
 
@@ -777,6 +788,7 @@ function updateContactSection(contact) {
   formInputs.forEach((input, index) => {
     if (placeholderTexts[index]) {
       input.placeholder = placeholderTexts[index];
+      input.setAttribute('aria-label', placeholderTexts[index]);
     }
   });
 }
@@ -1021,7 +1033,8 @@ function toggleMobileMenu() {
   
   if (navMenu && mobileToggle) {
     navMenu.classList.toggle('active');
-    mobileToggle.classList.toggle('active');
+    const isOpen = mobileToggle.classList.toggle('active');
+    mobileToggle.setAttribute('aria-expanded', String(isOpen));
   }
 }
 
@@ -1158,55 +1171,6 @@ function initializeTypingEffect() {
   setTimeout(typeWriter, 1500);
 }
 
-// Skills progress animation
-function animateSkillsProgress() {
-  const skillBars = document.querySelectorAll('.skill-progress');
-  
-  const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-          if (entry.isIntersecting) {
-              const progressBar = entry.target;
-              const targetWidth = progressBar.getAttribute('data-width');
-              progressBar.style.width = targetWidth + '%';
-          }
-      });
-  });
-  
-  skillBars.forEach(bar => observer.observe(bar));
-}
-
-// Counter animation for stats
-function animateCounters() {
-  const counters = document.querySelectorAll('.counter');
-  
-  const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-          if (entry.isIntersecting) {
-              const counter = entry.target;
-              const target = +counter.getAttribute('data-target');
-              const increment = target / 200;
-              
-              let current = 0;
-              const updateCounter = () => {
-                  current += increment;
-                  counter.textContent = Math.ceil(current);
-                  
-                  if (current < target) {
-                      setTimeout(updateCounter, 1);
-                  } else {
-                      counter.textContent = target;
-                  }
-              };
-              
-              updateCounter();
-              observer.unobserve(counter);
-          }
-      });
-  });
-  
-  counters.forEach(counter => observer.observe(counter));
-}
-
 // Smooth hover effects for cards
 function initializeCardEffects() {
   const cards = document.querySelectorAll('.card');
@@ -1222,82 +1186,13 @@ function initializeCardEffects() {
   });
 }
 
-// Initialize loading screen
-function initializeLoader() {
-  const loader = document.getElementById('loader');
-  if (!loader) return;
-  
-  window.addEventListener('load', () => {
-      setTimeout(() => {
-          loader.style.opacity = '0';
-          loader.style.visibility = 'hidden';
-          document.body.style.overflow = 'auto';
-      }, 500);
-  });
-}
-
 // Initialize all features
 document.addEventListener('DOMContentLoaded', function() {
-  initializeLoader();
   initializeParallax();
   initializeTypingEffect();
-  animateSkillsProgress();
-  animateCounters();
   initializeCardEffects();
 });
 
-// Utility functions
-function debounce(func, wait) {
-  let timeout;
-  return function executedFunction(...args) {
-      const later = () => {
-          clearTimeout(timeout);
-          func(...args);
-      };
-      clearTimeout(timeout);
-      timeout = setTimeout(later, wait);
-  };
-}
-
-function throttle(func, limit) {
-  let inThrottle;
-  return function() {
-      const args = arguments;
-      const context = this;
-      if (!inThrottle) {
-          func.apply(context, args);
-          inThrottle = true;
-          setTimeout(() => inThrottle = false, limit);
-      }
-  };
-}
-
-// Performance optimized scroll events
-const optimizedScrollHandler = throttle(() => {
-  // Add any scroll-dependent functions here
-}, 16);
-
-window.addEventListener('scroll', optimizedScrollHandler);
-
-// Toggle project details
-function toggleProjectDetails(event, detailsId) {
-  event.preventDefault();
-  const detailsElement = document.getElementById(detailsId);
-  const link = event.target;
-  
-  if (detailsElement.style.display === 'none' || detailsElement.style.display === '') {
-    detailsElement.style.display = 'block';
-    link.textContent = currentLang === 'en' ? 'Show less' : 'Weniger anzeigen';
-  } else {
-    detailsElement.style.display = 'none';
-    link.textContent = currentLang === 'en' ? 'Learn more' : 'Mehr erfahren';
-  }
-}
-
-// Error handling
-window.addEventListener('error', function(e) {
-  console.error('JavaScript error:', e.error);
-});
 // Toggle project details
 function toggleProjectDetails(event, detailsId) {
   event.preventDefault();
